@@ -34,10 +34,9 @@ LU.app = (() => {
   function logo(size = 'md') {
     const words = LU.config.APP_NAME.split(' ');
     const last = words.pop();
-    const big = size === 'lg' ? 'text-4xl' : 'text-[22px] lg:text-[26px]';
+    const big = size === 'lg' ? 'text-[32px]' : 'text-[19px] lg:text-[21px]';
     return `<a href="#/" class="inline-flex flex-col leading-none select-none" aria-label="${esc(LU.config.APP_NAME)}">
       <span class="${big} font-black tracking-tight">${esc(words.join(' '))}${words.length ? ' ' : ''}<span class="text-gold">${esc(last)}</span></span>
-      ${size === 'lg' ? '<span class="mt-1 text-[11px] font-bold tracking-[0.42em] text-gold">ĮPROČIŲ ŽAIDIMAS</span>' : ''}
     </a>`;
   }
 
@@ -135,7 +134,7 @@ LU.app = (() => {
 
     <!-- Mobili apatinė navigacija -->
     <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-bg/95 backdrop-blur-md border-t border-line pb-[env(safe-area-inset-bottom)]">
-      <div class="grid grid-cols-4 px-1 pt-2 pb-2">
+      <div class="grid grid-cols-4 px-1 pt-1.5 pb-1.5">
         ${NAV.map((n) => `<a href="#/${n.route}" class="nav-item ${navActive(n.route) ? 'active' : ''}"><span class="nav-ico">${icon(n.icon, 'w-6 h-6')}</span>${n.label}</a>`).join('')}
       </div>
     </nav>

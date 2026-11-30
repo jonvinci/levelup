@@ -57,10 +57,10 @@ LU.screens.profile = (() => {
       </div>
       <div class="h-px bg-line my-6 lg:my-8"></div>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-5">
-        ${statTile(`<span class="text-flame">${icon('flame', 'w-8 h-8')}</span>`, st.streak, `${plural(st.streak, 'Diena', 'Dienos', 'Dienų')} iš eilės`)}
-        ${statTile(`<span class="text-white/90">${icon('check-check', 'w-8 h-8')}</span>`, fmt(st.tasksDone), 'Atliktos užduotys')}
-        ${statTile(`<span class="text-gold">${icon('trophy', 'w-8 h-8')}</span>`, st.longestStreak, 'Ilgiausia serija')}
-        ${statTile(`<span class="text-gold">${icon('calendar-days', 'w-8 h-8')}</span>`, st.activeDays, 'Dienos su app\'u')}
+        ${statTile(`<span class="text-white/50">${icon('flame', 'w-6 h-6')}</span>`, st.streak, `${plural(st.streak, 'Diena', 'Dienos', 'Dienų')} iš eilės`)}
+        ${statTile(`<span class="text-white/50">${icon('check-check', 'w-6 h-6')}</span>`, fmt(st.tasksDone), 'Atliktos užduotys')}
+        ${statTile(`<span class="text-white/50">${icon('trophy', 'w-6 h-6')}</span>`, st.longestStreak, 'Ilgiausia serija')}
+        ${statTile(`<span class="text-white/50">${icon('calendar-days', 'w-6 h-6')}</span>`, st.activeDays, 'Dienos su app\'u')}
       </div>
     </section>`;
   }

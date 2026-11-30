@@ -18,7 +18,9 @@ module.exports = {
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
       },
-      borderRadius: { '4xl': '28px' },
+      // ramesnė tipografija: „storiausi" stiliai švelnesni visoje programėlėje
+      fontWeight: { bold: '600', extrabold: '600', black: '650' },
+      borderRadius: { '4xl': '22px', '3xl': '18px' },
       boxShadow: {
         glow: '0 0 24px rgba(232,225,213,0.45)',
         'glow-lg': '0 0 48px rgba(232,225,213,0.55)',

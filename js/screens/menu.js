@@ -38,7 +38,7 @@ LU.screens.menu = (() => {
     return `
     <div class="max-w-2xl mx-auto">
       <div class="mb-7">
-        <h1 class="inline-block text-4xl sm:text-5xl font-black pb-2 border-b-4 border-gold">Meniu</h1>
+        <h1 class="text-[30px] sm:text-[36px] font-semibold tracking-tight leading-tight">Meniu</h1>
       </div>
 
       ${LU.screens.home.profileCard()}
