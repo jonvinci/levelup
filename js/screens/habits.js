@@ -1,5 +1,5 @@
 // ĮPROČIŲ LENTELĖ: mėnesio lentelė kaip skaičiuoklėje – įpročiai eilutėse, dienos stulpeliuose,
-// apačioje dienos progresas, šone – kiekvieno įpročio tikslas ir faktas.
+// šone – kiekvieno įpročio tikslas ir faktas.
 window.LU = window.LU || {};
 LU.screens = LU.screens || {};
 
@@ -41,14 +41,9 @@ LU.screens.habits = (() => {
       const actual = days.filter((d) => scheduled(t, d) && isDone(t, d)).length;
       return { t, goal, actual };
     });
-    const perDay = days.map((d) => {
-      const sch = list.filter((t) => scheduled(t, d));
-      const done = sch.filter((t) => isDone(t, d)).length;
-      return { d, sch: sch.length, done };
-    });
     const goal = rows.reduce((s, r) => s + r.goal, 0);
     const actual = rows.reduce((s, r) => s + r.actual, 0);
-    return { days, rows, perDay, goal, actual };
+    return { days, rows, goal, actual };
   }
 
   // ---------- dalys ----------
@@ -131,20 +126,6 @@ LU.screens.habits = (() => {
               ${c.days.map((d, i) => `<td class="${td} ${shade(i)}">${cell(r.t, d, t0)}</td>`).join('')}
             </tr>`).join('')}
           </tbody>
-          <tfoot class="text-xs tabular-nums">
-            <tr>
-              <th class="${name} pt-3 pb-1 font-bold text-muted">Progresas</th>
-              ${c.perDay.map((x, i) => `<td class="${td} pt-3 pb-1 font-bold ${x.d > t0 ? 'text-dim' : x.sch && x.done === x.sch ? 'text-gold' : 'text-white/80'} ${shade(i)}">${pct(x.done, x.sch)}%</td>`).join('')}
-            </tr>
-            <tr>
-              <th class="${name} py-1 font-bold text-muted">Atlikta</th>
-              ${c.perDay.map((x, i) => `<td class="${td} py-1 ${x.d > t0 ? 'text-dim' : 'text-white/80'} ${shade(i)}">${x.done}</td>`).join('')}
-            </tr>
-            <tr>
-              <th class="${name} pt-1 pb-3 font-bold text-muted">Neatlikta</th>
-              ${c.perDay.map((x, i) => `<td class="${td} pt-1 pb-3 ${x.d > t0 ? 'text-dim' : 'text-white/50'} ${shade(i)}">${x.sch - x.done}</td>`).join('')}
-            </tr>
-          </tfoot>
         </table>
       </div>
     </div>`;
