@@ -292,7 +292,7 @@ LU.screens.calendar = (() => {
     const first = `${m}-01`;
     const start = startOfWeek(first);
     const t = today();
-    const sel = new Set(view() === 'month' ? [] : view() === 'agenda' ? [cursor()] : visibleDays());
+    const sel = new Set(view() === 'month' || view() === 'agenda' ? [cursor()] : visibleDays());
     return `
     <div class="mt-6">
       <div class="flex items-center justify-between mb-2 pl-1">
@@ -324,7 +324,7 @@ LU.screens.calendar = (() => {
       <aside class="hidden lg:block">
         <button data-action="cal-create" class="btn-gold w-full !h-12">${icon('plus', 'w-5 h-5', 2.5)} Sukurti</button>
         ${miniMonth()}
-        <p class="mt-6 text-xs text-muted leading-relaxed flex gap-2">${icon('info', 'w-4 h-4 shrink-0')} Užduotys (auksiniai rėmeliai) duoda +${C.TASK_XP} XP. Įvykiai – tavo susitikimai ir planai.</p>
+        <p class="mt-6 text-xs text-muted leading-relaxed flex gap-2">${icon('info', 'w-4 h-4 shrink-0')} Užduotys (su rėmeliu) duoda +${C.TASK_XP} XP. Įvykiai – tavo susitikimai ir planai.</p>
       </aside>
       <div class="min-w-0" data-cal-view>
         ${toolbar()}
@@ -630,7 +630,13 @@ LU.screens.calendar = (() => {
   LU.actions['cal-next'] = () => navigate(1);
   LU.actions['cal-today'] = () => { cal.cursor = null; cal.mini = null; cal.agendaDays = 60; rerender(); };
   LU.actions['cal-day'] = (el) => { cal.cursor = el.dataset.date; cal.view = 'day'; cal.mini = null; rerender(); };
-  LU.actions['cal-goto'] = (el) => { cal.cursor = el.dataset.date; rerender(); };
+  // mažame mėnesyje paspausta diena: mėnesio vaizde – atidarom tą dieną, kituose – peršokam į ją
+  LU.actions['cal-goto'] = (el) => {
+    cal.cursor = el.dataset.date;
+    if (view() === 'month') cal.view = 'day';
+    cal.mini = null;
+    rerender();
+  };
   LU.actions['cal-mini'] = (el) => {
     const m = cal.mini || cursor().slice(0, 7);
     cal.mini = addMonths(`${m}-01`, Number(el.dataset.dir)).slice(0, 7);
