@@ -39,6 +39,7 @@ LU.screens.onboarding = (() => {
           <button type="submit" class="btn-gold w-full">Pradėti žaidimą ${icon('arrow-right', 'w-5 h-5')}</button>
         </form>
 
+        ${LU.sync.ready() ? `<button data-action="sync" data-mode="join" class="mt-4 w-full btn-ghost !h-12 text-sm">${icon('refresh-cw', 'w-4 h-4')} Jau naudoji kitame įrenginyje? Įvesk kodą</button>` : ''}
         <p class="mt-6 text-center text-sm text-muted">
           Turi atsarginę kopiją?
           <label class="text-gold font-bold cursor-pointer hover:underline">Importuoti<input type="file" accept="application/json,.json" class="sr-only" data-onb-import></label>

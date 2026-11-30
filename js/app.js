@@ -256,6 +256,7 @@ LU.app = (() => {
       S.checkAchievements();
     }
     S.subscribe(render);
+    LU.sync.start();
     window.addEventListener('hashchange', () => { app.bellOpen = false; render(); window.scrollTo(0, 0); });
     render();
 

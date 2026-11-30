@@ -7,7 +7,7 @@ LU.screens = LU.screens || {};
 
 LU.config = {
   APP_NAME: 'LEVEL UP',
-  VERSION: '1.11.0',
+  VERSION: '1.12.0',
 
   // ---------------- XP KREIVĖ ----------------
   MAX_LEVEL: 50,
@@ -123,6 +123,13 @@ LU.config = {
     { title: 'Treniruotė', note: '30 min', icon: 'dumbbell' },
     { title: 'Knygos skaitymas', note: '20 min', icon: 'book-open' },
   ],
+
+  // ---------------- SINCHRONIZACIJA ----------------
+  /**
+   * Firebase (Firestore) projektas sinchronizacijai tarp įrenginių. Abu laukai – iš Firebase konsolės
+   * (Project settings → Your apps → Web app → firebaseConfig). Tušti – sinchronizacija išjungta.
+   */
+  SYNC: { projectId: '', apiKey: '' },
 
   // ---------------- KALENDORIUS ----------------
   /** Įvykių spalvos (kaip Google Calendar). ink – teksto spalva ant tos spalvos. */

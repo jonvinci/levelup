@@ -634,6 +634,18 @@ LU.store = (() => {
     commit();
     return flush();
   }
+  /** Pakeičia visą būseną (sinchronizacija iš kito įrenginio). */
+  function replaceState(s) {
+    if (!s || !s.profile || !Array.isArray(s.tasks) || !Array.isArray(s.xpLog)) throw new Error('Netinkami sinchronizuoti duomenys.');
+    state = Object.assign(emptyState(), s);
+    if (!Array.isArray(state.events)) state.events = [];
+    state.settings = Object.assign({ sound: true }, state.settings);
+    state.tasks.forEach((t) => { t.xp = C.TASK_XP; });
+    ensureAutoHabit();
+    touchDay();
+    syncBonus(today());
+    commit();
+  }
   async function resetAll() {
     await LU.db.clear();
     state = emptyState();
@@ -649,7 +661,7 @@ LU.store = (() => {
     habitHistory, habitStreak, checkAchievements,
     unreadCount, markAllRead,
     myCode, parseCode, addFriend, removeFriend,
-    exportJson, importJson, resetAll,
+    exportJson, importJson, replaceState, resetAll,
     addEvent, updateEvent, deleteEvent, eventsOn, tasksOn, isDue,
     util: { today, dateKey, parseKey, addDays, weekday, uid },
   };

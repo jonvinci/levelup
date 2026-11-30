@@ -23,6 +23,14 @@ LU.screens.menu = (() => {
     <p class="eyebrow text-muted mt-8 mb-3 px-1">${label}</p>
     <div class="list-group">${items.map(rowItem).join('')}</div>`;
 
+  function syncText() {
+    const st = LU.sync.status();
+    if (!st.ready) return 'Dar neparuošta';
+    if (!st.enabled) return 'Išjungta – telefonas ir kompiuteris atskirai';
+    if (st.err) return st.err;
+    return st.at ? `Įjungta · sinchronizuota ${LU.ui.ago(st.at)}` : 'Įjungta';
+  }
+
   function render() {
     const p = S.state.profile;
     const li = S.levelInfo();
@@ -43,6 +51,7 @@ LU.screens.menu = (() => {
       ])}
 
       ${section('Duomenys', [
+        { action: 'sync', ic: 'refresh-cw', title: 'Sinchronizacija', sub: syncText() },
         { action: 'export', ic: 'download', title: 'Eksportuoti duomenis', sub: 'Atsarginė kopija JSON faile' },
         { action: 'import', ic: 'upload', title: 'Importuoti duomenis', sub: 'Atkurti iš JSON failo' },
         ...(installed ? [] : [{ action: 'install', ic: 'smartphone', title: 'Įdiegti programėlę', sub: 'Pridėti prie pradžios ekrano' }]),
@@ -78,6 +87,90 @@ LU.screens.menu = (() => {
   }
 
   function mount() {}
+
+  // ---------- Sinchronizacija ----------
+  function openSync(startMode) {
+    let mode = startMode === 'join' ? 'join' : null;
+    let unsub = null;
+    let error = '';
+    const view = () => {
+      const st = LU.sync.status();
+      if (!st.ready) {
+        return `<p class="text-muted">Sinchronizacija dar neparuošta: programėlei trūksta Firebase projekto nustatymų.</p>`;
+      }
+      if (!st.enabled && mode === 'join') {
+        return `
+        <p class="text-sm text-muted">Įklijuok kodą, kurį matai kito įrenginio LEVEL UP → Meniu → Sinchronizacija.</p>
+        <input id="sync-code" class="field mt-4 !h-14 font-mono text-center tracking-wider uppercase" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        ${error ? `<p class="mt-2 text-sm text-red-400">${esc(error)}</p>` : ''}
+        <button data-s="join" class="btn-gold w-full mt-4">${icon('check', 'w-5 h-5', 2.5)} Prisijungti</button>
+        ${S.state.profile ? `<p class="mt-3 text-xs text-muted flex gap-2">${icon('info', 'w-4 h-4 shrink-0')} Šio įrenginio duomenys bus pakeisti duomenimis iš kito įrenginio.</p>` : ''}
+        <button data-s="back" class="mt-4 w-full text-sm text-muted hover:text-white">Atgal</button>`;
+      }
+      if (!st.enabled) {
+        return `
+        <p class="text-muted">Įjungus sinchronizaciją, tavo progresas, užduotys, įpročiai ir kalendorius bus vienodi telefone ir kompiuteryje.</p>
+        <div class="mt-5 space-y-3">
+          <button data-s="create" class="btn-gold w-full">${icon('refresh-cw', 'w-5 h-5')} Įjungti šiame įrenginyje</button>
+          <button data-s="join-show" class="btn-ghost w-full">${icon('clipboard-paste', 'w-5 h-5')} Turiu kodą iš kito įrenginio</button>
+        </div>
+        <p class="mt-4 text-xs text-muted flex gap-2">${icon('info', 'w-4 h-4 shrink-0')} Įjunk tame įrenginyje, kuriame yra tavo progresas (pvz. telefone), o kitame įvesk gautą kodą.</p>`;
+      }
+      return `
+        <p class="label">Tavo sinchronizacijos kodas</p>
+        <div class="rounded-2xl border border-gold/25 bg-well px-3 py-4 text-center font-mono text-[15px] sm:text-lg font-bold tracking-wide text-gold whitespace-nowrap overflow-x-auto no-scrollbar">${esc(st.code)}</div>
+        <button data-s="copy" class="btn-ghost w-full mt-3 !h-12">${icon('copy', 'w-5 h-5')} Kopijuoti kodą</button>
+        <p class="mt-4 text-sm text-muted">Kitame įrenginyje: LEVEL UP → Meniu → Sinchronizacija → <b class="text-white">Turiu kodą</b> ir įklijuok šį kodą. Kodo niekam nerodyk – su juo matosi tavo duomenys.</p>
+        <p class="mt-4 text-sm flex items-center gap-2 ${st.err ? 'text-red-400' : 'text-white/80'}">${icon(st.err ? 'triangle-alert' : 'circle-check', 'w-4 h-4 shrink-0')} ${st.err ? esc(st.err) : st.at ? `Sinchronizuota ${LU.ui.ago(st.at)}` : 'Jungiamasi…'}</p>
+        <div class="mt-5 grid grid-cols-2 gap-2.5">
+          <button data-s="now" class="btn-ghost !h-12 !px-3">${icon('refresh-cw', 'w-5 h-5')} Dabar</button>
+          <button data-s="off" class="btn-ghost !h-12 !px-3 text-red-400">${icon('log-out', 'w-5 h-5')} Atjungti</button>
+        </div>`;
+    };
+    modal(`${modalHeader('Sinchronizacija', 'refresh-cw')}<div class="px-5 sm:px-6 pb-6" data-sync-body></div>`, {
+      onMount: (el, close) => {
+        const body = el.querySelector('[data-sync-body]');
+        const paint = () => { body.innerHTML = view(); const inp = body.querySelector('#sync-code'); if (inp) setTimeout(() => inp.focus(), 60); };
+        paint();
+        unsub = S.subscribe(() => { if (mode !== 'join') paint(); });
+        body.addEventListener('click', async (e) => {
+          const b = e.target.closest('button[data-s]');
+          if (!b) return;
+          const act = b.dataset.s;
+          if (act === 'join-show') { mode = 'join'; error = ''; paint(); }
+          else if (act === 'back') { mode = null; paint(); }
+          else if (act === 'create') {
+            b.disabled = true;
+            try { await LU.sync.create(); toast('Sinchronizacija įjungta', { icon: 'refresh-cw' }); } catch (err) { toast(err.message, { icon: 'triangle-alert', tone: 'error', ms: 4000 }); LU.sync.disconnect(); }
+            paint();
+          } else if (act === 'join') {
+            const code = body.querySelector('#sync-code').value;
+            b.disabled = true;
+            try {
+              await LU.sync.join(code);
+              location.hash = '#/';
+              toast('Prisijungta – duomenys sinchronizuoti', { icon: 'check' });
+              close();
+            } catch (err) { error = err.message; paint(); body.querySelector('#sync-code').value = code; }
+          } else if (act === 'copy') {
+            const code = LU.sync.status().code;
+            try { await navigator.clipboard.writeText(code); } catch (err) { /* rodomas ekrane */ }
+            toast('Kodas nukopijuotas', { icon: 'copy' });
+          } else if (act === 'now') {
+            b.disabled = true;
+            await LU.sync.sync();
+            paint();
+            toast(LU.sync.status().err || 'Sinchronizuota', { icon: LU.sync.status().err ? 'triangle-alert' : 'check' });
+          } else if (act === 'off') {
+            const ok = await confirm({ title: 'Atjungti sinchronizaciją?', text: 'Šiame įrenginyje duomenys liks, bet nebesisinchronizuos su kitais įrenginiais.', confirmLabel: 'Atjungti', icon: 'log-out' });
+            if (ok) { LU.sync.disconnect(); paint(); toast('Sinchronizacija atjungta', { icon: 'log-out' }); }
+          }
+        });
+      },
+      onClose: () => { if (unsub) unsub(); },
+    });
+  }
+  LU.actions.sync = (el) => openSync(el && el.dataset ? el.dataset.mode : null);
 
   // ---------- Veiksmai ----------
   LU.actions.export = () => {

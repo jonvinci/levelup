@@ -75,3 +75,22 @@ npm run build         # ikonos + CSS
 ```
 
 Jei naudoji naują Tailwind klasę, CSS reikia perkompiliuoti. Jei naują Lucide ikoną – įrašyk ją į `scripts/build-icons.js` ir paleisk `npm run build:icons`.
+
+## Sinchronizacija tarp įrenginių (Firebase)
+
+`js/sync.js` sinchronizuoja visą būseną per Firestore REST API (be SDK). Įrenginiai su tuo pačiu slaptu 24 simbolių kodu dalinasi dokumentu `levelup/{kodas}` (duomenys suspausti gzip). Pasikeitus tik vienai pusei – imama ji; pasikeitus abiem – laimi vėliau keista.
+
+Paruošimas: sukurk Firebase projektą → Firestore Database (production mode) → Rules:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /levelup/{key} {
+      allow get, create, update: if key.size() == 24;
+    }
+  }
+}
+```
+
+Tada `js/config.js` → `SYNC: { projectId, apiKey }` (iš Project settings → Your apps → Web app).
