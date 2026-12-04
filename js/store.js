@@ -12,7 +12,8 @@ window.LU = window.LU || {};
               days: [1..7],            // įpročiui: savaitės dienos (1 = pirmadienis)
               date: 'YYYY-MM-DD',      // vienkartinei: kuriai dienai skirta
               doneDate: 'YYYY-MM-DD'|null, // vienkartinei: kada atlikta
-              createdKey, createdAt, order }],
+              createdKey, createdAt, order,
+              priority: 'A'|'B'|'C'|'D'|null, prioRank, important (= A) }],
     completions: { 'YYYY-MM-DD': { [taskId]: { at: ISO, xp } } },
     xpLog: [{ id, at: ISO, date, amount, kind: 'task'|'bonus', taskId?, label, icon? }],
     activeDays: ['YYYY-MM-DD'],        // dienos, kai app'as buvo atidarytas
@@ -63,6 +64,7 @@ LU.store = (() => {
     state.tasks.forEach((t) => { t.xp = C.TASK_XP; });
     state.settings = Object.assign({ sound: true }, state.settings);
     if (!Array.isArray(state.events)) state.events = [];
+    normalizePriorities();
     ensureAutoHabit();
     return state;
   }
@@ -136,9 +138,10 @@ LU.store = (() => {
       days: data.type === 'once' ? [] : (data.days && data.days.length ? data.days : [1, 2, 3, 4, 5, 6, 7]),
       date: data.type === 'once' ? (data.date || today()) : null, doneDate: null,
       createdKey: today(), createdAt: new Date().toISOString(), order,
-      important: data.type === 'once' && !!data.important,
+      important: false, priority: null, prioRank: null,
     };
     state.tasks.push(task);
+    if (task.type === 'once') applyPriority(task, data.priority || (data.important ? 'A' : null));
     if (!silent) { syncBonus(today()); commit(); }
     return task;
   }
@@ -154,7 +157,7 @@ LU.store = (() => {
     t.date = t.type === 'once' ? (data.date || t.date || today()) : null;
     if (t.type === 'habit') t.doneDate = null;
     t.xp = C.TASK_XP;
-    if (t.type === 'once' && 'important' in data) t.important = !!data.important;
+    if (t.type === 'once' && 'priority' in data && (data.priority || null) !== (t.priority || null)) applyPriority(t, data.priority);
     syncBonus(today());
     commit();
   }
@@ -193,7 +196,7 @@ LU.store = (() => {
 
   /**
    * Vieną kartą sukuria (arba pažymi esamą) įprotį, kuris pasižymi automatiškai,
-   * kai šiandien atliktos visos žvaigždute pažymėtos misijos. Ištrintas nebeatkuriamas.
+   * kai šiandien atliktos visos A prioriteto užduotys. Ištrintas nebeatkuriamas.
    */
   function ensureAutoHabit() {
     if (state.autoHabitInit || !state.profile) return;
@@ -283,13 +286,55 @@ LU.store = (() => {
     return finishChange(res, date, before);
   }
 
-  /** Pažymi / nuima „svarbi" žymę (žvaigždutė). Gali automatiškai pažymėti „svarbių užduočių" įprotį. */
-  function toggleImportant(id) {
+  // ---------- prioritetai A–D (A1, A2 … jei tą dieną kelios tos pačios raidės) ----------
+  // A – svarbiausios: jos laikomos „svarbiomis" (automatinis įprotis ir serija).
+  const PRIOS = ['A', 'B', 'C', 'D'];
+  const prioIdx = (t) => (t.priority ? PRIOS.indexOf(t.priority) : PRIOS.length);
+  /** Diena, kuriai užduotis priklauso sąraše: atlikta – atlikimo diena, vėluojanti – šiandiena. */
+  const prioDay = (t) => t.doneDate || (!t.date || t.date < today() ? today() : t.date);
+  /** Tos dienos užduotys su ta pačia raide, eilės tvarka. */
+  function prioGroup(letter, date, exceptId) {
+    return state.tasks
+      .filter((x) => x.type === 'once' && x.priority === letter && x.id !== exceptId && prioDay(x) === date)
+      .sort((a, b) => (a.prioRank || 0) - (b.prioRank || 0) || a.order - b.order);
+  }
+  /** Rikiavimas: A1, A2 … B … D, tada be prioriteto. */
+  const prioCompare = (a, b) => prioIdx(a) - prioIdx(b) || (a.prioRank || 0) - (b.prioRank || 0) || a.order - b.order;
+  /** Etiketė: „A", o jei tą dieną kelios A – „A1", „A2"… */
+  function prioLabel(t) {
+    if (!t.priority) return '';
+    const g = prioGroup(t.priority, prioDay(t));
+    return g.length < 2 ? t.priority : `${t.priority}${g.findIndex((x) => x.id === t.id) + 1}`;
+  }
+  /** Tos pačios dienos tos pačios raidės užduotys (įskaitant pačią), eilės tvarka. */
+  const prioSiblings = (t) => (t.priority ? prioGroup(t.priority, prioDay(t)) : []);
+  /** Nustato raidę ir vietą (1 = pirma) tarp tos dienos tos pačios raidės užduočių. */
+  function applyPriority(t, letter, pos) {
+    const L = PRIOS.includes(letter) ? letter : null;
+    t.priority = L;
+    t.important = L === 'A';
+    if (!L) { t.prioRank = null; return; }
+    const g = prioGroup(L, prioDay(t), t.id);
+    const at = Math.max(0, Math.min(g.length, (pos || g.length + 1) - 1));
+    g.splice(at, 0, t);
+    g.forEach((x, i) => { x.prioRank = i + 1; });
+  }
+  function setPriority(id, letter, pos) {
     const t = state.tasks.find((x) => x.id === id);
-    if (!t) return null;
+    if (!t || t.type !== 'once') return null;
     const before = levelInfo().level;
-    t.important = !t.important;
-    return finishChange({ important: t.important, xp: 0, bonus: 0, auto: 0, levelUp: null, achievements: [] }, today(), before);
+    applyPriority(t, letter, pos);
+    return finishChange({ priority: t.priority, xp: 0, bonus: 0, auto: 0, levelUp: null, achievements: [] }, today(), before);
+  }
+  /** Seni duomenys (žvaigždutė) → A prioritetas; „svarbi" visada = A. */
+  function normalizePriorities() {
+    state.tasks.forEach((t) => {
+      if (t.type !== 'once') return;
+      if (t.priority === undefined) t.priority = t.important ? 'A' : null;
+      if (!PRIOS.includes(t.priority)) t.priority = null;
+      if (t.priority && t.prioRank == null) t.prioRank = t.order;
+      t.important = t.priority === 'A';
+    });
   }
 
   /**
@@ -359,7 +404,7 @@ LU.store = (() => {
 
   /**
    * Bendra serija skaičiuojama pagal įprotį „Įvykdyti svarb. užduotis": diena įsiskaito tik tada,
-   * kai tą dieną atliktos visos svarbios (su žvaigždute) užduotys. Dienos, kurioms šis įprotis
+   * kai tą dieną atliktos visos A prioriteto užduotys. Dienos, kurioms šis įprotis
    * nesuplanuotas, seriją praleidžia (nenutraukia). Jei įpročio nėra – senoji taisyklė (bet koks atlikimas).
    */
   const streakHabit = () => state.tasks.find(isAutoHabit);
@@ -612,7 +657,7 @@ LU.store = (() => {
   /** Vienkartinės užduotys, rodomos tą dieną kalendoriuje (ta pati logika kaip misijose). */
   function tasksOn(date) {
     return state.tasks.filter((t) => t.type === 'once' && isDue(t, date))
-      .sort((a, b) => (!!a.doneDate - !!b.doneDate) || (!!b.important - !!a.important) || a.order - b.order);
+      .sort((a, b) => (!!a.doneDate - !!b.doneDate) || prioCompare(a, b));
   }
 
   // ---------- eksportas / importas ----------
@@ -628,6 +673,7 @@ LU.store = (() => {
     }
     state = Object.assign(emptyState(), s);
     if (!Array.isArray(state.events)) state.events = [];
+    normalizePriorities();
     ensureAutoHabit();
     touchDay();
     syncBonus(today());
@@ -641,6 +687,7 @@ LU.store = (() => {
     if (!Array.isArray(state.events)) state.events = [];
     state.settings = Object.assign({ sound: true }, state.settings);
     state.tasks.forEach((t) => { t.xp = C.TASK_XP; });
+    normalizePriorities();
     ensureAutoHabit();
     touchDay();
     syncBonus(today());
@@ -656,7 +703,7 @@ LU.store = (() => {
     get state() { return state; },
     load, save, flush, commit, subscribe,
     createProfile, updateProfile, touchDay,
-    dueTasks, addTask, updateTask, deleteTask, toggleTask, toggleHabitDay, toggleImportant, syncBonus, isAutoHabit, requiredDue,
+    dueTasks, addTask, updateTask, deleteTask, toggleTask, toggleHabitDay, setPriority, prioLabel, prioCompare, prioSiblings, syncBonus, isAutoHabit, requiredDue,
     totalXp, levelInfo, levelStartXp, titleFor, levelIcon, stats,
     habitHistory, habitStreak, checkAchievements,
     unreadCount, markAllRead,

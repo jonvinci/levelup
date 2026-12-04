@@ -108,7 +108,7 @@ LU.screens.calendar = (() => {
         <p class="font-semibold truncate ${done ? 'line-through text-white/45' : ''}">${esc(t.title)}</p>
         <p class="text-xs text-muted">Užduotis · <span class="text-gold font-bold">+${C.TASK_XP} XP</span></p>
       </button>
-      ${t.important ? `<span class="text-gold shrink-0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" class="w-4 h-4">${LU.ICONS.star}</svg></span>` : ''}
+      ${t.priority ? `<button data-action="prio" data-id="${t.id}" class="shrink-0 p-1 -m-1 rounded-lg" aria-label="Prioritetas">${LU.ui.prioBadge(t.priority, S.prioLabel(t))}</button>` : ''}
     </div>`;
   }
 
@@ -579,7 +579,7 @@ LU.screens.calendar = (() => {
       <div class="px-5 sm:px-6 pb-6">
         <div class="flex items-start gap-3">
           <h2 class="flex-1 text-2xl font-extrabold break-words ${done ? 'line-through text-white/50' : ''}">${esc(tk.title)}</h2>
-          ${tk.important ? `<span class="text-gold mt-1.5"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" class="w-5 h-5">${LU.ICONS.star}</svg></span>` : ''}
+          ${tk.doneDate ? (tk.priority ? `<span class="mt-1.5">${LU.ui.prioBadge(tk.priority, S.prioLabel(tk))}</span>` : '') : `<button data-action="prio" data-id="${tk.id}" class="mt-1 p-1 -m-1 rounded-lg" aria-label="Prioritetas">${LU.ui.prioBadge(tk.priority, S.prioLabel(tk))}</button>`}
         </div>
         <p class="mt-1 text-muted">${done ? `Atlikta ${esc(dayLabel(tk.doneDate).toLowerCase())}` : esc(dayLabel(tk.date < today() ? today() : tk.date))} · <span class="text-gold font-bold">+${C.TASK_XP} XP</span></p>
         ${!dueToday && !done ? `<p class="mt-4 text-sm text-muted flex gap-2">${icon('info', 'w-4 h-4 mt-0.5 shrink-0')} Pažymėti atlikta galėsi tą dieną – užduotis atsiras šiandienos misijose.</p>` : ''}

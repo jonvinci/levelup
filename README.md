@@ -59,7 +59,8 @@ scripts/build-icons.js  generuoja js/icons.js
 
 - **XP**: apskaičiuojamas kaip `xpLog` įrašų suma. Atšaukus užduotį, jos įrašas ištrinamas ir XP sumažėja.
 - **Premija**: kai atliktos visos tos dienos misijos, pridedamas `bonus` įrašas. Jei atšauki užduotį ar pridedi naują, premija nuimama, kol vėl atliksi viską.
-- **Serija**: tai dienos iš eilės, kai atliktas įprotis „Įvykdyti svarb. užduotis" (t. y. visos tos dienos užduotys su žvaigždute). Diena be svarbių užduočių seriją nutraukia, šiandiena ją nutraukia tik pasibaigusi.
+- **Serija**: tai dienos iš eilės, kai atliktas įprotis „Įvykdyti svarb. užduotis" (t. y. visos tos dienos A prioriteto užduotys). Diena be A užduočių seriją nutraukia, šiandiena ją nutraukia tik pasibaigusi.
+- **Prioritetai**: vienkartinės užduotys turi raidę A–D (`priority`) ir eilę tarp tos pačios dienos tos pačios raidės užduočių (`prioRank`; rodoma A1, A2 …). Sąrašas rikiuojamas A1 → D → be prioriteto. A = „svarbi" (`important`), seni duomenys su žvaigždute automatiškai tampa A.
 - **Įpročių lentelė** (`#/iprociai`, `js/screens/habits.js`): mėnesio lentelė kaip skaičiuoklėje – įpročiai eilutėse, dienos stulpeliuose (savaitės Pr–S), apačioje dienos progresas / atlikta / neatlikta, šone – tikslas ir faktas kiekvienam įpročiui. Galima žymėti ir praėjusias dienas (`toggleHabitDay`), XP priskiriamas tai dienai.
 - **Kalendorius** (`#/kalendorius`, `js/screens/calendar.js`): Google Calendar tipo vaizdai – mėnuo, savaitė, 3 dienos, diena ir darbotvarkė. Įvykiai saugomi `state.events` (laikas arba visa diena, spalva, vieta, aprašymas, kartojimas kasdien / darbo d. / kas savaitę / mėnesį / metus, `exdates` – ištrinti pavieniai kartai). Vienkartinės užduotys rodomos savo dieną; įvykiai XP neduoda. Spalvos – `CAL_COLORS` konfigūracijoje.
 - **Diena** keičiasi vidurnaktį pagal vietinį laiką (tikrinama kas 20 s ir grįžus į app'ą). Įpročiai atsinaujina, o neatliktos vienkartinės užduotys persikelia į šiandieną.

@@ -190,7 +190,7 @@ LU.app = (() => {
     const auto = S.state.tasks.find(S.isAutoHabit);
     if (res.auto > 0 && auto) {
       LU.sound.play('done', 250);
-      setTimeout(() => LU.ui.toast(`Visos svarbios užduotys atliktos – „${auto.title}" įvykdytas! +${LU.config.TASK_XP} XP`, { icon: 'star', ms: 3200 }), 300);
+      setTimeout(() => LU.ui.toast(`Visos A užduotys atliktos – „${auto.title}" įvykdytas! +${LU.config.TASK_XP} XP`, { icon: 'star', ms: 3200 }), 300);
     } else if (res.auto < 0 && auto) {
       LU.ui.toast(`„${auto.title}" atšauktas (-${LU.config.TASK_XP} XP)`, { icon: 'info' });
     }
@@ -215,7 +215,7 @@ LU.app = (() => {
     if (!res) return;
     if (res.blocked) {
       app.justToggled = null;
-      LU.ui.toast('Pasižymės automatiškai, kai atliksi visas žvaigždute pažymėtas užduotis', { icon: 'star', ms: 3200 });
+      LU.ui.toast('Pasižymės automatiškai, kai atliksi visas A prioriteto užduotis', { icon: 'star', ms: 3200 });
       return;
     }
     if (navigator.vibrate) navigator.vibrate(res.done ? 15 : 8);
