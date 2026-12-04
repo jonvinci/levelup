@@ -197,7 +197,7 @@ LU.screens.habits = (() => {
   LU.actions['hb-month'] = (el) => { ui.month = shiftMonth(month(), Number(el.dataset.dir)); LU.app.render(); };
   LU.actions['hb-goto'] = (el) => { ui.month = el.dataset.month; LU.app.render(); };
   LU.actions['hb-today'] = () => { ui.month = null; ui.scrollKey = null; LU.app.render(); };
-  LU.actions['hb-auto'] = () => toast('Pasižymi automatiškai, kai atlieki visas žvaigždute pažymėtas užduotis', { icon: 'star', ms: 3200 });
+  LU.actions['hb-auto'] = () => toast('Pasižymi automatiškai, kai atlieki visas A prioriteto užduotis', { icon: 'star', ms: 3200 });
   LU.actions['hb-toggle'] = (el) => {
     const rect = el.getBoundingClientRect();
     const res = S.toggleHabitDay(el.dataset.id, el.dataset.date);

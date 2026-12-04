@@ -7,7 +7,7 @@ LU.screens = LU.screens || {};
 
 LU.config = {
   APP_NAME: 'LEVEL UP',
-  VERSION: '1.12.3',
+  VERSION: '1.12.4',
 
   // ---------------- XP KREIVĖ ----------------
   MAX_LEVEL: 50,
@@ -89,7 +89,7 @@ LU.config = {
   // ---------------- PASIEKIMAI ----------------
   // Kiekvienas pasiekimas atrakinamas, kai stats()[stat] >= goal. Išdėstyti nuo lengvesnio iki sunkiausio.
   // stat: tasksDone, totalXp, level, longestStreak (dienos iš eilės), perfectRun (visos misijos iš eilės),
-  //       earlyDays (dienos su užduotimi iki 6:00), importantDone (atliktos svarbios užduotys),
+  //       earlyDays (dienos su užduotimi iki 6:00), importantDone (atliktos A prioriteto užduotys),
   //       bestDay (daugiausia atliktų per vieną dieną), habitBest (ilgiausia vieno įpročio serija)
   ACHIEVEMENTS: [
     { id: 'a2_streak_21', icon: 'flame', name: 'Įpročio gimimas', text: 'Išlaikyk 21 dienos seriją.', stat: 'longestStreak', goal: 21 },
@@ -97,7 +97,7 @@ LU.config = {
     { id: 'a2_tasks_250', icon: 'check-check', name: 'Darbštuolis', text: 'Atlik 250 užduočių ir įpročių.', stat: 'tasksDone', goal: 250 },
     { id: 'a2_perfect_14', icon: 'calendar-check', name: 'Tobulos dvi savaitės', text: 'Atlik visas dienos misijas 14 dienų iš eilės.', stat: 'perfectRun', goal: 14 },
     { id: 'a2_day_12', icon: 'rocket', name: 'Produktyvi diena', text: 'Atlik 12 užduočių ir įpročių per vieną dieną.', stat: 'bestDay', goal: 12 },
-    { id: 'a2_important_50', icon: 'star', name: 'Svarbiausia – pirmiau', text: 'Atlik 50 svarbių užduočių (su žvaigždute).', stat: 'importantDone', goal: 50 },
+    { id: 'a2_important_50', icon: 'star', name: 'Svarbiausia – pirmiau', text: 'Atlik 50 A prioriteto užduočių.', stat: 'importantDone', goal: 50 },
     { id: 'a2_early_30', icon: 'sunrise', name: 'Ankstyvas paukštis', text: 'Atlik užduotį iki 6:00 ryto 30 skirtingų dienų.', stat: 'earlyDays', goal: 30 },
     { id: 'a2_perfect_30', icon: 'award', name: 'Tobulas mėnuo', text: 'Atlik visas dienos misijas 30 dienų iš eilės.', stat: 'perfectRun', goal: 30 },
     { id: 'a2_habit_60', icon: 'dumbbell', name: 'Geležinis įprotis', text: 'Išlaikyk vieno įpročio 60 dienų seriją.', stat: 'habitBest', goal: 60 },

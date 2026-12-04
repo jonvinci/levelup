@@ -50,6 +50,14 @@ LU.ui = (() => {
     return [...days].sort().map((n) => LU.config.WEEKDAYS[n - 1].short).join(', ');
   }
 
+  /** Prioriteto ženkliukas: A (ryškiausias) … D (blankiausias); be prioriteto – brūkšnelis. */
+  function prioBadge(letter, label, cls = '') {
+    const base = `inline-grid place-items-center min-w-[30px] h-[22px] px-1.5 rounded-md text-[12px] font-semibold tabular-nums leading-none ${cls}`;
+    if (!letter) return `<span class="${base} border border-dashed border-white/20 text-white/30">–</span>`;
+    const tone = { A: 'bg-gold text-black', B: 'bg-white/[0.14] text-white', C: 'border border-white/25 text-white/75', D: 'border border-white/15 text-white/45' }[letter];
+    return `<span class="${base} ${tone}">${esc(label || letter)}</span>`;
+  }
+
   /** Avataras: nuotrauka arba inicialai. */
   function avatar(profile, cls = 'w-10 h-10 text-sm') {
     if (profile && profile.avatar) return `<img src="${profile.avatar}" alt="" class="${cls} rounded-full object-cover">`;
@@ -211,6 +219,6 @@ LU.ui = (() => {
 
   return {
     icon, esc, fmt, initials, time, longDate, dayLabel, monthYear, ago, plural, scheduleText,
-    avatar, ring, toast, xpFloat, modal, modalHeader, closeTopModal, confirm, celebrateLevel,
+    avatar, ring, prioBadge, toast, xpFloat, modal, modalHeader, closeTopModal, confirm, celebrateLevel,
   };
 })();

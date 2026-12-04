@@ -31,7 +31,7 @@ LU.screens.tasks = (() => {
           ${status}
         </p>
       </button>
-      ${t.type === 'once' && !t.doneDate ? `<button data-action="star" data-id="${t.id}" class="icon-btn w-10 h-10 ${t.important ? '!text-gold' : ''}" aria-pressed="${!!t.important}" aria-label="${t.important ? 'Nebežymėti kaip svarbios' : 'Pažymėti kaip svarbią'}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${t.important ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="w-4 h-4">${LU.ICONS.star}</svg></button>` : ''}
+      ${t.type === 'once' && !t.doneDate ? `<button data-action="prio" data-id="${t.id}" class="shrink-0 p-1.5 rounded-lg hover:bg-white/[0.05]" aria-label="Prioritetas">${LU.ui.prioBadge(t.priority, S.prioLabel(t))}</button>` : ''}
       <button data-action="edit-task" data-id="${t.id}" class="icon-btn w-10 h-10" aria-label="Redaguoti">${icon('pencil', 'w-4 h-4')}</button>
       <button data-action="delete-task" data-id="${t.id}" class="icon-btn w-10 h-10 hover:text-red-400" aria-label="Ištrinti">${icon('trash-2', 'w-4 h-4')}</button>
     </div>`;
@@ -104,9 +104,13 @@ LU.screens.tasks = (() => {
             <input type="date" data-date min="${today}" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="Pasirinkti datą">
           </label>
         </div>
-        <button type="button" data-important class="day-opt w-full h-11 rounded-xl border text-sm font-bold transition inline-flex items-center justify-center gap-2">
-          <span data-star-ico></span> Svarbi užduotis
-        </button>` : ''}
+        <div>
+          <span class="label">Prioritetas</span>
+          <div class="grid grid-cols-5 gap-2" role="group" aria-label="Prioritetas">
+            ${['', 'A', 'B', 'C', 'D'].map((k) => `<button type="button" data-prio="${k}" class="day-opt h-11 rounded-xl border text-sm font-bold transition">${k || '–'}</button>`).join('')}
+          </div>
+          <p class="mt-2 text-xs text-muted">A – būtina, B – reikėtų, C – būtų gerai, D – deleguoti. A užduotys visada viršuje.</p>
+        </div>` : ''}
         ${isHabit ? `
         <div>
           <label class="label" for="tf-note">Trukmė / pastaba <span class="normal-case tracking-normal font-medium text-dim">(nebūtina)</span></label>
@@ -159,11 +163,7 @@ LU.screens.tasks = (() => {
             other.querySelector('[data-other-label]').textContent = isOther ? `${MON[Number(f.date.slice(5, 7)) - 1]} ${Number(f.date.slice(8))} d.` : 'Kita data';
             other.querySelector('[data-date]').value = f.date;
           }
-          const imp = el.querySelector('[data-important]');
-          if (imp) {
-            setCls(imp, !!f.important);
-            imp.querySelector('[data-star-ico]').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${f.important ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="w-[18px] h-[18px]">${LU.ICONS.star}</svg>`;
-          }
+          el.querySelectorAll('[data-prio]').forEach((b) => setCls(b, (b.dataset.prio || null) === (f.priority || null)));
           el.querySelectorAll('[data-day]').forEach((b) => setCls(b, f.days.includes(Number(b.dataset.day))));
           el.querySelectorAll('[data-icon]').forEach((b) => setCls(b, b.dataset.icon === f.icon));
         }
@@ -185,7 +185,7 @@ LU.screens.tasks = (() => {
           const b = e.target.closest('button');
           if (!b) return;
           if (b.dataset.when) f.date = b.dataset.when === 'tomorrow' ? tomorrow : today;
-          else if (b.hasAttribute('data-important')) f.important = !f.important;
+          else if (b.hasAttribute('data-prio')) f.priority = b.dataset.prio || null;
           else if (b.dataset.day) {
             const n = Number(b.dataset.day);
             f.days = f.days.includes(n) ? f.days.filter((x) => x !== n) : [...f.days, n].sort();
@@ -237,6 +237,69 @@ LU.screens.tasks = (() => {
       toast(task.type === 'habit' ? 'Įprotis ištrintas' : 'Užduotis ištrinta', { icon: 'trash-2' });
     }
   }
+
+  // ---------- Prioritetas (A–D ir eilė A1, A2 …) ----------
+  const PRIO_META = [
+    ['A', 'Būtina', 'Svarbiausia – darai pirmiausia'],
+    ['B', 'Reikėtų', 'Svarbu, bet ne taip skubu'],
+    ['C', 'Būtų gerai', 'Malonu, bet nebūtina'],
+    ['D', 'Deleguoti', 'Galima perduoti kitam ar atidėti'],
+  ];
+  function openPriority(id) {
+    const t = S.state.tasks.find((x) => x.id === id);
+    if (!t) return;
+    const group = () => S.prioSiblings(t);
+    const body = () => {
+      const g = group();
+      return `
+      <p class="text-sm text-muted mb-4 truncate">${esc(t.title)}</p>
+      <div class="space-y-2">
+        ${PRIO_META.map(([k, n, d]) => `
+          <button data-p="${k}" class="w-full flex items-center gap-3.5 rounded-xl border px-3.5 py-3 text-left transition ${t.priority === k ? 'border-white/40 bg-white/[0.06]' : 'border-line hover:border-line2'}">
+            ${LU.ui.prioBadge(k, k)}
+            <span class="flex-1 min-w-0"><span class="block font-semibold">${n}</span><span class="block text-sm text-muted">${d}</span></span>
+            ${t.priority === k ? icon('check', 'w-5 h-5', 2.5) : ''}
+          </button>`).join('')}
+        <button data-p="" class="w-full flex items-center gap-3.5 rounded-xl border px-3.5 py-3 text-left transition ${!t.priority ? 'border-white/40 bg-white/[0.06]' : 'border-line hover:border-line2'}">
+          ${LU.ui.prioBadge(null)}<span class="flex-1 font-semibold">Be prioriteto</span>${!t.priority ? icon('check', 'w-5 h-5', 2.5) : ''}
+        </button>
+      </div>
+      ${g.length > 1 ? `
+      <div class="mt-6">
+        <p class="label">Eilė tarp ${t.priority} užduočių</p>
+        <div class="flex flex-wrap gap-2">
+          ${g.map((x, i) => `<button data-pos="${i + 1}" class="h-10 min-w-[52px] px-3 rounded-xl border font-semibold tabular-nums transition ${x.id === t.id ? 'bg-gold text-black border-gold' : 'border-line text-white/80 hover:border-line2'}">${t.priority}${i + 1}</button>`).join('')}
+        </div>
+        <p class="mt-2 text-xs text-muted">Pasirink, kelinta ši užduotis turi būti. Kitos pasislinks.</p>
+      </div>` : ''}
+      <button data-ok class="btn-gold w-full mt-6">Gerai</button>`;
+    };
+    modal(`${modalHeader('Prioritetas', 'list-todo')}<div class="px-5 sm:px-6 pb-6" data-prio-body></div>`, {
+      onMount: (el, close) => {
+        const box = el.querySelector('[data-prio-body]');
+        const paint = () => { box.innerHTML = body(); };
+        paint();
+        box.addEventListener('click', (e) => {
+          const b = e.target.closest('button');
+          if (!b) return;
+          if (b.hasAttribute('data-ok')) { close(); return; }
+          let res = null;
+          if (b.hasAttribute('data-p')) {
+            const k = b.dataset.p || null;
+            if (k === (t.priority || null)) { close(); return; }
+            res = S.setPriority(t.id, k);
+            // jei tą dieną yra daugiau tos raidės užduočių – leidžiam pasirinkti eilę
+            if (!k || group().length < 2) { if (res) { LU.sound.play('star'); LU.app.afterChange(res); } close(); return; }
+          } else if (b.dataset.pos) {
+            res = S.setPriority(t.id, t.priority, Number(b.dataset.pos));
+          } else return;
+          if (res) { LU.sound.play('star'); LU.app.afterChange(res); }
+          paint();
+        });
+      },
+    });
+  }
+  LU.actions.prio = (el) => openPriority(el.dataset.id);
 
   LU.actions['add-task'] = (el) => openForm(null, { type: el.dataset.type, lock: !!el.dataset.lock, date: el.dataset.date });
 
